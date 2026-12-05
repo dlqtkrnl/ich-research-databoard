@@ -12,10 +12,16 @@ The application itself still has no dependencies; the Python scripts are optiona
 | `quota_chromium.py` | How many characters does Chromium's `localStorage` accept? | Python 3, Playwright, Chromium |
 | `leakage_robustness.bench.js` (`npm run bench:leakage`) | How much of a known, injected leakage is still found when identifiers are missing, inconsistently written or wrong? | Node.js ≥ 22 |
 | `near_duplicate_phash.py` | Can perceptual hashes supply `phash` / `duplicate_group_id`, and do they group different photographs of one object? | Python 3, Pillow, `imagehash` |
+| `gate_compare.bench.js` (`npm run bench:gate`) | Does a later version change the rights-gate time? Run it against a checkout of each version. | Node.js ≥ 22 |
 
 Results of the run reported in the paper are in `results/`. Timings depend on the machine
 (reported run: Node 22.23, Chromium 153, Intel Xeon 2.1 GHz, 2 cores). Interface rendering is
-not measured.
+not measured. The reported run used v1.0.8. v1.0.9 changes only how the rights gate reads several
+rights files of one dataset, and the synthetic collections have one rights file per dataset.
+`gate_compare.bench.js`, run against a checkout of each version in eight alternating runs on one
+machine, gave gate times for 1,000 datasets of 13.3–14.2 ms under v1.0.8 and 11.9–13.6 ms under
+v1.0.9 (medians of 60 repeats; `results/gate_compare_v1.0.8_v1.0.9.json`), so the gate times
+reported for v1.0.8 are unchanged within run-to-run variation.
 
 ## Synthetic collections and their limits
 

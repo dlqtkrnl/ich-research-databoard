@@ -58,8 +58,8 @@ identifiers:
 repository-code: "https://github.com/dlqtkrnl/ich-research-databoard"
 # date-released and version should be set to match the tag/Release that
 # Zenodo archives (see ARCHIVING.md). Update at release time.
-date-released: "2026-11-07"
-version: "1.0.8"
+date-released: "2026-12-06"
+version: "1.0.9"
 keywords:
   - intangible-cultural-heritage
   - data-governance

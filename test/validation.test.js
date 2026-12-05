@@ -272,6 +272,79 @@ test("a permission toggle never lifts an explicit blocked status recorded by the
   assert.equal(app.rightsGate(record).gate, "blocked");
 });
 
+// Several authentic rights files for one dataset (v1.0.9). A use is evidenced only if every one of them lists it.
+// A use listed in some of the files and not in others is a conflict: it stays closed, whatever the record grants,
+// and the gate reports it with the files on each side. Up to v1.0.8 the gate read the union of the listed scopes.
+const SECOND_RIGHTS_FILE = { ...AUTHENTIC_PUB, evidence_file_id: "DOC-2", sha256: "sha256:def" };
+const CLEAR_FULL_RECORD = [{ ...CLEAR, dataset_id: "DS-1", rights_gate: "conditional", permission_scope: FULL_SCOPE }];
+
+test("rights files that disagree on a use do not add up to it: the use stays closed and the gate names the conflict instead of passing", () => {
+  app.replaceState(baseState({ rights: CLEAR_FULL_RECORD, evidenceFiles: [AUTHENTIC_PUB, { ...SECOND_RIGHTS_FILE, permission_scope: ["research"] }] }));
+  const gate = app.rightsGate(app.rightsFor("DS-1"));
+  assert.equal(gate.gate, "conditional", "publication is listed in DOC-1 only, so the two files together must not open it");
+  assert.deepEqual(gate.conflicts, [{ scope: "publication", listed_in: ["DOC-1"], not_listed_in: ["DOC-2"] }]);
+  assert.match(gate.reason, /publication/);
+  assert.match(gate.reason, /DOC-1/);
+  assert.match(gate.reason, /DOC-2/);
+});
+
+test("a conflict over research blocks the dataset: one rights file cannot supply the research scope that another leaves out", () => {
+  app.replaceState(baseState({ rights: CLEAR_FULL_RECORD, evidenceFiles: [AUTHENTIC_PUB, { ...SECOND_RIGHTS_FILE, permission_scope: ["publication"] }] }));
+  const gate = app.rightsGate(app.rightsFor("DS-1"));
+  assert.equal(gate.gate, "blocked");
+  assert.deepEqual(gate.conflicts, [{ scope: "research", listed_in: ["DOC-1"], not_listed_in: ["DOC-2"] }]);
+});
+
+test("rights files that list the same uses do not conflict, and a conflict ends once the superseded file is no longer authentic", () => {
+  app.replaceState(baseState({ rights: CLEAR_FULL_RECORD, evidenceFiles: [AUTHENTIC_PUB, { ...SECOND_RIGHTS_FILE, permission_scope: ["publication", "research"] }] }));
+  let gate = app.rightsGate(app.rightsFor("DS-1"));
+  assert.equal(gate.gate, "pass", "the same uses listed in a different order");
+  assert.deepEqual(gate.conflicts, []);
+  app.replaceState(baseState({ rights: CLEAR_FULL_RECORD, evidenceFiles: [AUTHENTIC_PUB, { ...SECOND_RIGHTS_FILE, permission_scope: ["research"], verification_status: "blocked" }] }));
+  gate = app.rightsGate(app.rightsFor("DS-1"));
+  assert.equal(gate.gate, "pass", "a rights file marked blocked no longer counts");
+  assert.deepEqual(gate.conflicts, []);
+});
+
+test("a disagreement over a use the record does not grant is reported without changing the result; once the record grants that use the gate cannot pass", () => {
+  const evidenceFiles = [{ ...AUTHENTIC_PUB, permission_scope: ["research", "publication", "commercial"] }, SECOND_RIGHTS_FILE];
+  const commercialConflict = [{ scope: "commercial", listed_in: ["DOC-1"], not_listed_in: ["DOC-2"] }];
+  app.replaceState(baseState({ rights: CLEAR_FULL_RECORD, evidenceFiles }));
+  let gate = app.rightsGate(app.rightsFor("DS-1"));
+  assert.equal(gate.gate, "pass", "commercial use is not granted in the record, so nothing rests on the disputed scope");
+  assert.deepEqual(gate.conflicts, commercialConflict);
+  app.replaceState(baseState({ rights: [{ ...CLEAR_FULL_RECORD[0], permission_scope: { ...FULL_SCOPE, commercial: true } }], evidenceFiles }));
+  gate = app.rightsGate(app.rightsFor("DS-1"));
+  assert.equal(gate.gate, "conditional");
+  assert.deepEqual(gate.conflicts, commercialConflict);
+});
+
+test("generation is refused while rights files disagree on derivative use", () => {
+  const withDerivative = { ...AUTHENTIC_PUB, permission_scope: ["research", "publication", "derivative"] };
+  app.replaceState(baseState({
+    datasets: [{ id: "DS-1", reuse_layers: [] }],
+    selectedId: "DS-1",
+    generation: { settings: { mode: "image-to-image" }, runs: [] },
+    rights: [{ ...CLEAR_FULL_RECORD[0], permission_scope: { ...FULL_SCOPE, derivative: true } }],
+    evidenceFiles: [withDerivative, SECOND_RIGHTS_FILE],
+  }));
+  const generation = app.generationGate(app.findDataset("DS-1"));
+  assert.equal(generation.state, "blocked");
+  assert.match(generation.reason, /derivative.*DOC-1.*DOC-2/, "the refusal names the disputed use and the files on each side");
+});
+
+test("an import cannot drop a bundled rights file to widen what the remaining rights file supports", () => {
+  const wide = { ...AUTHENTIC_PUB };
+  const narrow = { ...SECOND_RIGHTS_FILE, permission_scope: ["research"] };
+  const imported = app.reconcileImportedEvidence([wide, narrow], [{ ...wide }]);
+  app.replaceState(baseState({ rights: CLEAR_FULL_RECORD, evidenceFiles: imported }));
+  const gate = app.rightsGate(app.rightsFor("DS-1"));
+  assert.equal(gate.gate, "conditional", "the narrower bundled file still counts after the import");
+  assert.deepEqual(gate.conflicts, [{ scope: "publication", listed_in: ["DOC-1"], not_listed_in: ["DOC-2"] }]);
+  const altered = app.reconcileImportedEvidence([wide, narrow], [{ ...wide }, { ...narrow, sha256: "sha256:other" }]);
+  assert.deepEqual(altered.filter((file) => file.evidence_file_id === "DOC-2").map((file) => [file.sha256, file.evidence_role, file.source_file_present]), [["sha256:def", "rights", true]], "an altered copy is replaced by the bundled record, not kept beside it");
+});
+
 test("validateSampleLeakage flags an object_id that appears in both train and eval", () => {
   app.replaceState(baseState({
     samples: [
@@ -428,4 +501,19 @@ test("validateEvidence surfaces the count of placeholder evidence records so the
   }));
   const result = app.validateEvidence();
   assert.match(result.detail, /1\/2 evidence records are placeholder\/demo entries/);
+});
+
+test("validateEvidence reports the datasets whose rights files conflict on a granted use", () => {
+  app.replaceState(baseState({
+    rights: [{ ...CLEAR, dataset_id: "DS-1", rights_gate: "conditional", permission_scope: FULL_SCOPE }, { ...CLEAR, dataset_id: "DS-2", rights_gate: "conditional", permission_scope: FULL_SCOPE }],
+    evidenceFiles: [
+      AUTHENTIC_PUB,
+      { ...AUTHENTIC_PUB, evidence_file_id: "DOC-2", sha256: "sha256:def", permission_scope: ["research"] },
+      { ...AUTHENTIC_PUB, dataset_id: "DS-2", evidence_file_id: "DOC-3", sha256: "sha256:ghi" },
+    ],
+  }));
+  const result = app.validateEvidence();
+  assert.equal(result.conflicts, 1);
+  assert.match(result.detail, /DS-1/);
+  assert.doesNotMatch(result.detail, /DS-2/);
 });

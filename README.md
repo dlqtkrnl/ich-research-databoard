@@ -60,6 +60,14 @@ one authentic *rights* evidence file (`evidence_role: "rights"`, `verification_s
 **and** `source_file_present: true`) and the `research` scope is granted both in the rights
 record and in such a file. It passes fully only when `publication` and `public_demo` are also
 granted and a rights file covers at least one of them; otherwise it is *conditional* (research use only).
+When a dataset has several authentic rights files, a scope counts as listed only if every one of
+them lists it (since v1.0.9; earlier versions read the union of the listed scopes). Files that
+disagree on a scope are reported as a *conflict* with the gate result, in the Governance view
+(`rights_file_conflict`) and in the validation report. A conflict over a use that the record grants
+blocks the dataset if that use is `research` and otherwise holds it at *conditional*, and the
+Generation Lab refuses a `derivative` use that is in conflict. The conflict stands until the
+curator resolves it in `evidence_manifest.json`, for example by setting the superseded file's
+`verification_status` to `blocked` or removing its record, and rebuilds the bundle.
 Three recorded conditions are also enforced, and a value the gate does not recognise
 counts against the dataset. `expiry_date` must be a valid `YYYY-MM-DD` date that has not
 passed (it expires at the end of that day, UTC) or one of the listed no-expiry values (`not_applicable`, `not_applicable_cc0_no_expiry`,
@@ -80,6 +88,9 @@ and never lifts a `rights_gate: "blocked"` status recorded by the curator, and a
 imported research package can neither lift a block recorded in the bundled manifests or the
 current state, nor mark an evidence record as file-backed unless the bundled registry has a
 file-backed record with the same id, digest and dataset (whose role and scope are then kept).
+Nor can a package drop one of several bundled rights files of a dataset: if the dataset keeps any
+of them after the import, the others are restored, because leaving out a narrower file would widen
+what the remaining files support.
 For a dataset that ships in the bundle, an import may narrow the permission scope but not
 widen it, and it keeps the bundled `consent_form_id`, `expiry_date` and cultural-sensitivity
 status; for other datasets the imported rights fields replace the current ones. A change of the
@@ -212,8 +223,15 @@ Notes on the real data:
   document as evidence, rebuild the bundle); it is recorded in the repository history, not in the
   browser hash-chain. Since v1.0.8 a block or narrowed scope in the bundled manifests overrides a
   more permissive record saved in the browser on the next load, so a scope widened in the interface
-  beyond the bundled record does not survive a reload. There is no dedicated revocation status. When two authentic rights files disagree the
-  gate reads the union of their scopes, so the superseded file must be removed. Each rights record
+  beyond the bundled record does not survive a reload. There is no dedicated revocation status. When
+  authentic rights files disagree on a use, that use is not evidenced (since v1.0.9; the gate
+  previously read the union of their scopes): the gate reports the conflict, blocks the dataset if
+  research is in dispute and otherwise cannot pass until the conflict is resolved in the evidence
+  registry. The software cannot tell a superseded document from a complementary one, so permissions
+  that rest on several documents must be listed in every rights file or combined into one document.
+  Saved browser state keeps its own copy of the evidence registry: after evidence records are
+  edited in the manifests, export the package if the earlier audit log is needed and press **Reset**
+  in a browser that holds saved state. Each rights record
   names one consent form; collective consent with several signatories or roles is not modelled.
 - **Audit chain.** The local SHA-256 chain exposes edits to entries it holds. Anyone who can
   rewrite the whole log can also recompute it, so replacement or deletion of the complete history
@@ -238,9 +256,10 @@ Notes on the real data:
 
 ## Testing
 
-`npm test` runs 61 tests with Node's built-in test runner:
+`npm test` runs 68 tests with Node's built-in test runner:
 
-- `test/validation.test.js`: Rights Gate, audit hash-chain (including tamper detection),
+- `test/validation.test.js`: Rights Gate (including the regression tests for rights files that
+  disagree on a scope, added in v1.0.9), audit hash-chain (including tamper detection),
   split leakage, schema, checksum registry and evidence authenticity, run against the
   real `app.js` code.
 - `test/golden.test.js`: loads `manifest_bundle.js` as the browser does and checks the
@@ -263,6 +282,18 @@ GitHub Actions runs the suite on Ubuntu and Windows with Node 22 and 24
 
 Scalability and leakage-robustness benchmarks, added for v1.0.8, are described in
 [`benchmarks/README.md`](./benchmarks/README.md) (`npm run bench:scale`, `npm run bench:leakage`).
+
+## Changes
+
+- **v1.0.9** (2026-12): rights files that disagree on a scope no longer add up. A scope is
+  evidenced only if every authentic rights file of the dataset lists it; a conflict is reported
+  with the files on each side, blocks the dataset (research) or holds it at conditional (any other
+  granted use), and stops generation for a disputed derivative use. An import can no longer drop
+  one of several bundled rights files. Seven regression tests were added (68 in all). The gate
+  results of the bundled datasets, the bundled data and the 21 registered file hashes are unchanged,
+  and `benchmarks/gate_compare.bench.js` shows the same gate times as v1.0.8.
+- **v1.0.8** (2026-11): `benchmarks/`, visible status for failed browser or server writes,
+  precedence of manifest revocations over saved browser state, host check in the optional server.
 
 ## Project structure
 
@@ -299,7 +330,8 @@ See [`ARCHIVING.md`](./ARCHIVING.md) for the release and Zenodo archiving checkl
 
 If you use this software, please cite it using [`CITATION.cff`](./CITATION.cff).
 Archived on Zenodo: concept DOI (all versions)
-[10.5281/zenodo.23121468](https://doi.org/10.5281/zenodo.23121468); v1.0.8
+[10.5281/zenodo.23121468](https://doi.org/10.5281/zenodo.23121468); v1.0.9
+(DOI to be added at release); v1.0.8
 [10.5281/zenodo.24034239](https://doi.org/10.5281/zenodo.24034239); v1.0.7
 [10.5281/zenodo.23135299](https://doi.org/10.5281/zenodo.23135299); v1.0.6
 [10.5281/zenodo.23134086](https://doi.org/10.5281/zenodo.23134086); v1.0.5

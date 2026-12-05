@@ -509,13 +509,19 @@ function audit(action, target, detail) {
 function evidenceFor(datasetId = state.selectedId) {
   return (state.evidenceFiles || []).filter((file) => file.dataset_id === datasetId);
 }
+function isVerifiedRecord(file) {
+  return file.verification_status === "verified" && Boolean(file.sha256) && file.sha256 !== "sha256:pending";
+}
+function isAuthenticRecord(file) {
+  return isVerifiedRecord(file) && file.source_file_present === true;
+}
 function verifiedEvidenceFor(datasetId = state.selectedId) {
-  return evidenceFor(datasetId).filter((file) => file.verification_status === "verified" && file.sha256 && file.sha256 !== "sha256:pending");
+  return evidenceFor(datasetId).filter(isVerifiedRecord);
 }
 // verifiedEvidenceFor() only checks the *asserted* verification_status; this separately reports how many
 // of those verified entries have an actual source file backing them (vs. placeholder/demo records).
 function authenticEvidenceFor(datasetId = state.selectedId) {
-  return verifiedEvidenceFor(datasetId).filter((file) => file.source_file_present === true);
+  return evidenceFor(datasetId).filter(isAuthenticRecord);
 }
 // Real, on-disk image files (as opposed to authentic-but-non-image evidence like the P12 CSV):
 // used to render an actual photo gallery instead of the CSS specimen mockup in the board pane.
@@ -534,6 +540,10 @@ function imageEvidenceFor(datasetId = state.selectedId) {
 // - rights evidence: the gate needs an authentic file with evidence_role "rights", and every scope it relies on
 //   (research here, publication or public_demo below, derivative in the Generation Lab) must be granted in the
 //   record AND listed in such a file, so a content file (an image, a CSV) cannot vouch for its own use.
+// - several rights files: a scope counts as listed only if every authentic rights file of the dataset lists it.
+//   Files that disagree on a scope are a conflict, reported with the gate result; a conflict over a use the record
+//   grants blocks the dataset (research) or holds it at conditional (any other use) until the curator resolves it in
+//   the evidence registry, for example by marking the superseded file blocked or removing its record.
 // Exact values that mean "no expiry", "no consent needed" and "sensitivity cleared"; anything else is checked or refused.
 const NO_EXPIRY_VALUES = new Set(["not_applicable", "not_applicable_cc0_no_expiry", "not_applicable_cc_by_no_expiry"]);
 const NO_CONSENT_VALUES = new Set(["not_applicable"]);
@@ -556,8 +566,39 @@ function authenticConsentFor(record, authenticEvidence) {
   const id = String(record?.consent_form_id || "");
   return Boolean(id) && authenticEvidence.some((file) => file.evidence_file_id === id && file.evidence_role === "consent");
 }
+// What the authentic rights files of one dataset support together (v1.0.9). A scope is evidenced only if every one of
+// them lists it. A scope listed in some of the files and not in others is a conflict: it is not evidenced, and it is
+// reported with the files on each side, so that two documents which disagree never add up to a permission that one of
+// them leaves out. (Up to v1.0.8 the gate read the union of the listed scopes.)
+function rightsScopeEvidence(authenticEvidence) {
+  const files = authenticEvidence.filter((file) => file.evidence_role === "rights");
+  const listed = files.map((file) => new Set(Array.isArray(file.permission_scope) ? file.permission_scope : []));
+  // A single rights file, the usual case, cannot conflict with itself.
+  if (listed.length < 2) return { agreed: listed[0] || new Set(), conflicts: [] };
+  const scopes = [...new Set(listed.flatMap((set) => [...set]))].sort();
+  const ids = (wanted, scope) => files.filter((file, index) => listed[index].has(scope) === wanted).map((file) => file.evidence_file_id);
+  const conflicts = scopes.filter((scope) => !listed.every((set) => set.has(scope))).map((scope) => ({ scope, listed_in: ids(true, scope), not_listed_in: ids(false, scope) }));
+  const disputed = new Set(conflicts.map((conflict) => conflict.scope));
+  return { agreed: new Set(scopes.filter((scope) => !disputed.has(scope))), conflicts };
+}
 function evidencedScopes(authenticEvidence) {
-  return new Set(authenticEvidence.filter((file) => file.evidence_role === "rights").flatMap((file) => (Array.isArray(file.permission_scope) ? file.permission_scope : [])));
+  return rightsScopeEvidence(authenticEvidence).agreed;
+}
+// The conflicts that count against a dataset: those over a use that its rights record grants.
+function grantedAmong(record, conflicts) {
+  return conflicts.filter((conflict) => record?.permission_scope?.[conflict.scope]);
+}
+function grantedScopeConflicts(record, authenticEvidence = authenticEvidenceFor(record?.dataset_id)) {
+  return grantedAmong(record, rightsScopeEvidence(authenticEvidence).conflicts);
+}
+// One line per pair of sides, e.g. "derivative, publication: listed in DOC-1; not listed in DOC-2".
+function describeScopeConflicts(conflicts) {
+  const sides = new Map();
+  conflicts.forEach((conflict) => {
+    const key = `listed in ${conflict.listed_in.join(", ")}; not listed in ${conflict.not_listed_in.join(", ")}`;
+    sides.set(key, [...(sides.get(key) || []), conflict.scope]);
+  });
+  return [...sides].map(([key, scopes]) => `${scopes.join(", ")}: ${key}`).join(" | ");
 }
 function sensitivityReviewFiled(record, authenticEvidence = authenticEvidenceFor(record?.dataset_id)) {
   const recorded = record?.sensitive_culture_review;
@@ -571,24 +612,32 @@ function sensitivityCleared(record, authenticEvidence = authenticEvidenceFor(rec
   return status !== "reviewed_no_restriction" || sensitivityReviewFiled(record, authenticEvidence);
 }
 function rightsGate(record = rightsFor()) {
-  const blocked = (key) => ({ gate: "blocked", label: t("gate.blocked"), cls: "block", reason: t(key) });
-  const conditional = (key) => ({ gate: "conditional", label: t("gate.conditional"), cls: "warn", reason: t(key) });
+  const authenticEvidence = record ? authenticEvidenceFor(record.dataset_id) : [];
+  const { agreed: rightsScopes, conflicts } = rightsScopeEvidence(authenticEvidence);
+  // Every result carries the scope conflicts among the dataset's authentic rights files, whatever the outcome.
+  const blocked = (key, params) => ({ gate: "blocked", label: t("gate.blocked"), cls: "block", reason: t(key, params), conflicts });
+  const conditional = (key, params) => ({ gate: "conditional", label: t("gate.conditional"), cls: "warn", reason: t(key, params), conflicts });
   if (!record) return blocked("gate.reason.noRecord");
-  const authenticEvidence = authenticEvidenceFor(record.dataset_id);
-  const rightsScopes = evidencedScopes(authenticEvidence);
   if (!authenticEvidence.some((file) => file.evidence_role === "rights")) return blocked("gate.reason.noAuthentic");
   if (record.rights_gate === "blocked") return blocked("gate.reason.markedBlocked");
+  // A conflict counts against the dataset only for a use that the record grants: the files then disagree on a
+  // permission the dataset would rely on. Research in conflict blocks; any other granted use in conflict holds the
+  // gate at conditional (below), and that use stays closed until the curator resolves the conflict in the registry.
+  const grantedConflicts = grantedAmong(record, conflicts);
+  const researchConflict = grantedConflicts.filter((conflict) => conflict.scope === "research");
+  if (researchConflict.length) return blocked("gate.reason.researchConflict", { detail: describeScopeConflicts(researchConflict) });
   if (!record.permission_scope?.research || !rightsScopes.has("research")) return blocked("gate.reason.noResearch");
   const expiry = expiryStatus(record.expiry_date);
   if (expiry === "expired") return blocked("gate.reason.expired");
   if (expiry === "unresolved") return blocked("gate.reason.expiryUnresolved");
   if (consentRequired(record) && !authenticConsentFor(record, authenticEvidence)) return blocked("gate.reason.noConsent");
+  if (grantedConflicts.length) return conditional("gate.reason.scopeConflict", { detail: describeScopeConflicts(grantedConflicts) });
   const hasPublicationEvidence = rightsScopes.has("publication") || rightsScopes.has("public_demo");
   if (!record.permission_scope?.publication || !record.permission_scope?.public_demo || !hasPublicationEvidence) return conditional("gate.reason.conditional");
   if (record.sensitive_culture_status === "review_required") return conditional("gate.reason.sensitiveReview");
   if (record.sensitive_culture_status === "reviewed_no_restriction" && !sensitivityReviewFiled(record, authenticEvidence)) return conditional("gate.reason.sensitiveNoFile");
   if (!sensitivityCleared(record, authenticEvidence)) return conditional("gate.reason.sensitiveUnknown");
-  return { gate: "pass", label: t("gate.pass"), cls: "good", reason: t("gate.reason.pass") };
+  return { gate: "pass", label: t("gate.pass"), cls: "good", reason: t("gate.reason.pass"), conflicts };
 }
 // Import must not widen what the shipped registry supports. The reference is the bundled manifests as loaded
 // (BUNDLED_MANIFESTS), not the current browser state, so that a sequence of imports cannot build on itself.
@@ -601,7 +650,7 @@ const BUNDLED_MANIFESTS = JSON.parse(JSON.stringify((typeof window !== "undefine
 const PROTECTED_EVIDENCE_FIELDS = ["dataset_id", "sha256", "source_file_present", "source_file_path", "evidence_role", "permission_scope", "verification_status"];
 function reconcileImportedEvidence(reference, imported) {
   const fileBacked = new Map((reference || []).filter((file) => file.source_file_present === true).map((file) => [file.evidence_file_id, file]));
-  return (imported || []).map((file) => {
+  const reconciled = (imported || []).map((file) => {
     const known = fileBacked.get(file.evidence_file_id);
     if (known && known.sha256 === file.sha256 && known.dataset_id === file.dataset_id) {
       return { ...file, ...Object.fromEntries(PROTECTED_EVIDENCE_FIELDS.map((key) => [key, known[key]])) };
@@ -610,6 +659,20 @@ function reconcileImportedEvidence(reference, imported) {
       ? { ...file, source_file_present: false, evidence_role: file.evidence_role === "rights" ? "unverified_import" : file.evidence_role, import_note: "file claim cleared on import: no bundled file-backed record with this id, digest and dataset" }
       : file;
   });
+  // A scope is evidenced only if every authentic rights file of a dataset lists it (rightsScopeEvidence), so a package
+  // that leaves out one of several bundled rights files, or alters its copy so that it is no longer recognised, would
+  // widen what the remaining files support. A dataset that keeps any bundled rights file therefore keeps all of them.
+  const countsAsRights = (file) => file.evidence_role === "rights" && isAuthenticRecord(file);
+  const kept = reconciled.filter(countsAsRights);
+  const keptIds = new Set(kept.map((file) => file.evidence_file_id));
+  const keptDatasets = new Set(kept.map((file) => file.dataset_id));
+  const restored = [...fileBacked.values()].filter((file) => countsAsRights(file) && keptDatasets.has(file.dataset_id) && !keptIds.has(file.evidence_file_id));
+  if (!restored.length) return reconciled;
+  const restoredIds = new Set(restored.map((file) => file.evidence_file_id));
+  return [
+    ...reconciled.filter((file) => !restoredIds.has(file.evidence_file_id)),
+    ...restored.map((file) => ({ ...JSON.parse(JSON.stringify(file)), import_note: "bundled rights file kept on import: a package cannot remove one of several rights files of a dataset" })),
+  ];
 }
 const PROTECTED_RIGHTS_FIELDS = ["consent_form_id", "expiry_date", "sensitive_culture_status", "sensitive_culture_review"];
 function reconcileImportedRights(references, imported, bundled = []) {
@@ -709,6 +772,12 @@ function renderRights() {
     cross_border_transfer_status: rights.cross_border_transfer_status,
     expiry_date: rights.expiry_date,
   };
+  // Shown only when the authentic rights files disagree on a scope. The row names the files on each side and the
+  // disputed uses that the record grants, which are the ones the gate keeps closed.
+  if (gate.conflicts.length) {
+    const granted = grantedAmong(rights, gate.conflicts).map((conflict) => conflict.scope);
+    fields.rights_file_conflict = `${describeScopeConflicts(gate.conflicts)} — ${granted.length ? `granted in the record and closed until resolved: ${granted.join(", ")}` : "none of these uses is granted in the record"}`;
+  }
   els.rightsFields.innerHTML = Object.entries(fields).map(([key, value]) => `<div class="field-row"><span>${escapeHtml(key)}</span><span>${escapeHtml(value)}</span></div>`).join("");
   els.rightsToggles.innerHTML = Object.entries(rights.permission_scope).map(([key, value]) => `<label class="rights-toggle"><input type="checkbox" data-permission="${key}" ${value ? "checked" : ""} /> ${escapeHtml(key)}</label>`).join("");
 }
@@ -737,11 +806,18 @@ function validateEvidence() {
   const authenticityNote = placeholderCount
     ? ` — ${placeholderCount}/${allEvidence.length} evidence records are placeholder/demo entries with no real source file on disk`
     : "";
+  // Datasets whose authentic rights files disagree on a use that the record grants. The gate keeps that use closed;
+  // the report names the datasets so that an exported validation report shows the open conflicts.
+  const conflicted = (state.rights || []).map((record) => ({ id: record.dataset_id, scopes: grantedScopeConflicts(record).map((conflict) => conflict.scope) })).filter((item) => item.scopes.length);
+  const conflictNote = conflicted.length
+    ? ` — rights files conflict on a granted use (closed until resolved): ${conflicted.map((item) => `${item.id} [${item.scopes.join(", ")}]`).join("; ")}`
+    : "";
   return {
     pass: failures.length === 0,
     count: activeAssignments.length,
     pending: holdoutPending,
-    detail: (failures.length ? failures.slice(0, 4).join(", ") : `${activeAssignments.length} train/eval datasets have authentic evidence; ${holdoutPending} pending datasets isolated in holdout`) + authenticityNote,
+    conflicts: conflicted.length,
+    detail: (failures.length ? failures.slice(0, 4).join(", ") : `${activeAssignments.length} train/eval datasets have authentic evidence; ${holdoutPending} pending datasets isolated in holdout`) + authenticityNote + conflictNote,
   };
 }
 
@@ -964,7 +1040,10 @@ function generationGate(dataset = findDataset()) {
   const derivativeMode = ["image-to-image", "inpainting", "controlnet"].includes(settings.mode);
   const needsDerivative = derivativeMode || activeReuseLayers(dataset).some((layer) => ["appearance", "history", "semantic"].includes(layer.id));
   if (needsDerivative && !(rights.permission_scope?.derivative && evidencedScopes(authenticEvidenceFor(dataset.id)).has("derivative"))) {
-    return { state: "blocked", label: t("gen.state.blocked"), cls: "block", reason: t("gen.state.noDerivativeReason") };
+    // When the record grants derivative use but the rights files disagree on it, the refusal names that conflict.
+    const derivativeConflict = grantedScopeConflicts(rights).filter((conflict) => conflict.scope === "derivative");
+    const reason = derivativeConflict.length ? t("gen.state.derivativeConflictReason", { detail: describeScopeConflicts(derivativeConflict) }) : t("gen.state.noDerivativeReason");
+    return { state: "blocked", label: t("gen.state.blocked"), cls: "block", reason };
   }
   if (!sensitivityCleared(rights)) return { state: "blocked", label: t("gen.state.blocked"), cls: "block", reason: t("gen.state.sensitiveReason") };
   if (gate.gate === "conditional") return { state: "conditional", label: t("gen.state.conditional"), cls: "warn", reason: gate.reason };
