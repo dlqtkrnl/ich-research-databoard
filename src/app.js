@@ -120,6 +120,10 @@ const SHA256_K = [
   0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
   0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2,
 ];
+// Bump whenever the bundled manifests change in a way stored browser state must not mask
+// (stored records otherwise take precedence over bundled ones in mergeById). Declared before the
+// first createInitialState() call below, which stamps every state built from the bundle with it.
+const VALIDATION_REVISION = "validated-20261206-release-v1.0.10";
 let state = createInitialState();
 
 function $(selector) { return document.querySelector(selector); }
@@ -448,6 +452,9 @@ function createInitialState() {
   }));
   const board = datasets.filter((item) => !item.archived).slice(0, 2).map((item) => item.id);
   const stateObject = {
+    // Without this stamp the state saved by a new profile, or after a reset, looked like one from an older revision
+    // at the next load, and normalizeStoredState() replaced the session's edits and restarted its log (up to v1.0.9).
+    validationRevision: VALIDATION_REVISION,
     version: datasetManifest.manifest_version || "2026.07-validated-platform",
     splitPolicy: splitManifest.split_policy || {},
     samplePolicy: sampleManifest.sample_policy || {},
@@ -977,9 +984,6 @@ function mergeById(freshArr, storedArr, key) {
   const newFromFresh = freshArr.filter((item) => !storedIds.has(item?.[key]));
   return [...storedArr, ...newFromFresh];
 }
-// Bump whenever the bundled manifests change in a way stored browser state must not mask
-// (stored records otherwise take precedence over bundled ones in mergeById).
-const VALIDATION_REVISION = "validated-20261004-release-v1.0.7";
 function normalizeStoredState(stored) {
   const fresh = createInitialState();
   const needsValidationRefresh = stored.validationRevision !== VALIDATION_REVISION;
@@ -1008,7 +1012,7 @@ function normalizeStoredState(stored) {
   const chainReady = !needsValidationRefresh && Array.isArray(migrated.auditLog) && migrated.auditLog.length && migrated.auditLog.every((row) => row.entry_hash && row.previous_hash && row.sequence);
   if (!chainReady) {
     const discarded = (Array.isArray(stored.auditLog) ? stored.auditLog : [])
-      .filter((row) => row && /^[0-9a-f]{64}$/.test(row.entry_hash) && Number.isInteger(row.sequence) && row.sequence > 0)
+      .filter((row) => row && /^sha256:[0-9a-f]{64}$/.test(row.entry_hash) && Number.isInteger(row.sequence) && row.sequence > 0) // the form chainHash() writes
       .reduce((head, row) => (!head || row.sequence > head.sequence ? row : head), null);
     const discardedNote = discarded ? ` The discarded chain ended at sequence ${discarded.sequence} with entry hash ${discarded.entry_hash}.` : "";
     const migrationEntry = createAuditEntry("reset_audit_chain_for_revision", "system", `Bundled manifests refreshed to ${VALIDATION_REVISION}; audit log restarted from a new SHA-256 genesis entry.${discardedNote}`, "GENESIS", 1);

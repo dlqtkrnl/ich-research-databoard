@@ -170,7 +170,7 @@ original bytes), so the registered hashes hold on Windows, macOS and Linux check
 |---|---|---|---|
 | `JXICH-XBEMB-KG-P12` | 32 source-linked KG triples on Xiabu embroidery (夏布绣) from the author's own manuscript | conditional (cultural-sensitivity review pending) | Yes, **CC BY 4.0** ([`data/kg_sources/LICENSE.md`](./src/data/kg_sources/LICENSE.md)) |
 | `PUB-CHNDM-HEMP-JP-009` | 8 images of 3 Japanese hemp textiles (katagami stencils, *umakake*), Cooper Hewitt, Smithsonian Open Access | pass | Yes, **CC0** |
-| `JXICH-XB-001` | Jiangxi Xiabu pilot: metadata structure only, 4 example sample rows, inheritor consent pending | blocked | No (placeholder / pilot) |
+| `JXICH-XB-001` | Jiangxi Xiabu pilot, a planned collection: metadata structure only, 4 example sample rows, no image or record collected yet, inheritor consent pending | blocked | No (placeholder / pilot) |
 | `PUB-DTD-001`, `PUB-FASHIONPEDIA-002`, `PUB-DEEPFASHION2-004` | Metadata connectors for public datasets; no files included | blocked | No (no files bundled) |
 
 Rights Gate values are what the app computes from the bundled manifests.
@@ -193,9 +193,13 @@ Notes on the real data:
 
 ## Known limitations
 
-- `JXICH-XB-001` is pilot data. Its dataset checksum is the placeholder
-  `sha256:pilot-placeholder-...`, and `sample_manifest.json` holds 4 example rows for it against
-  the manifest's target of 320 images and 42 records.
+- `JXICH-XB-001` is a planned collection, and no image or record has been collected for it yet.
+  The 320 images and 42 records in its dataset record are a target: since v1.0.10 `volume` reads
+  `target: 320 images + 42 records (none collected yet)` and `collection_date` reads
+  `planned-not-yet-collected` (a dataset record carries a calendar date there only if content
+  files are stored for it). Its dataset checksum is the placeholder
+  `sha256:pilot-placeholder-...`, and the 4 rows that `sample_manifest.json` holds for it are
+  examples of the row format, not collected samples.
 - 5 of the 17 evidence records have `source_file_present: false`. Three of them keep the
   status `verified` to demonstrate how the gate treats a reviewed record without a file; their
   digest is the marker `sha256:illustrative-not-computed`. Do not describe them as verified
@@ -256,22 +260,26 @@ Notes on the real data:
 
 ## Testing
 
-`npm test` runs 68 tests with Node's built-in test runner:
+`npm test` runs 74 tests with Node's built-in test runner:
 
 - `test/validation.test.js`: Rights Gate (including the regression tests for rights files that
-  disagree on a scope, added in v1.0.9), audit hash-chain (including tamper detection),
+  disagree on a scope, added in v1.0.9 and extended in v1.0.10), audit hash-chain (including tamper detection),
   split leakage, schema, checksum registry and evidence authenticity, run against the
   real `app.js` code.
 - `test/golden.test.js`: loads `manifest_bundle.js` as the browser does and checks the
-  gate result of every bundled dataset (the values in the table above), and that splitting the
-  bundled photographs of one Cooper Hewitt object across train and eval is caught.
+  gate result of every bundled dataset (the values in the table above), that splitting the
+  bundled photographs of one Cooper Hewitt object across train and eval is caught, that a dataset
+  record gives a calendar collection date only when content files are stored for it, and that the
+  record of the Jiangxi pilot gives its size as a target of which nothing has been collected.
 - `test/integrity.test.js`: fails if any registered file's bytes change, if any file-backed evidence record does not match its file, if
   `manifest_bundle.js` is stale, or if a KG claim breaks the vocabulary.
 - `test/storage-adapter.test.js`: the optional persistence adapter, its
   `localStorage` fallback, and the visible status for a failed browser (over-quota) or server (HTTP error) write.
 - `test/i18n.test.js`: every interface string exists in both English and Chinese.
 - `test/state-migration.test.js`: stale browser state from an older revision is replaced
-  by the bundled manifests, and the head of the discarded audit chain is recorded.
+  by the bundled manifests, the head of the discarded audit chain is recorded, a change made in
+  the first session of a browser profile, or in the session after a reset, is kept at the next load,
+  and state saved by v1.0.7 to v1.0.9 does not keep the earlier wording of the pilot record.
 - `test/manifest-revocation.test.js`: a block or narrowed scope in the bundled manifests
   overrides a more permissive record saved in the browser.
 - `test/server-host.test.js`: the optional server refuses API and static requests addressed to
@@ -285,6 +293,31 @@ Scalability and leakage-robustness benchmarks, added for v1.0.8, are described i
 
 ## Changes
 
+- **v1.0.10** (2026-12): two defects in the handling of saved browser state are corrected, and
+  the record of the Jiangxi pilot no longer reads as a finished collection.
+  (1) A change made in the first session of a browser profile, or in the session after a reset,
+  was discarded together with its audit entries at the next load: a state built from the bundle did
+  not carry the bundled-data revision, so it was taken for state saved by an older release. A use
+  that a curator had withdrawn in such a session was open again after a reload (present in earlier
+  releases, at least since v1.0.4). (2) The entry that restarts the audit chain after a change of
+  the bundled-data revision did not record the head of the discarded chain for logs written by the
+  application, because it expected digests without the `sha256:` prefix; the earlier test used such
+  digests and passed (since v1.0.7, which introduced that entry). Regression tests cover both.
+  (3) No image or record of the pilot `JXICH-XB-001` has been collected yet, but its dataset
+  record gave "320 images + 42 records" and the collection date 2026-07-01 without saying so, and
+  its analysis text described the images in the present tense. `volume` now reads
+  `target: 320 images + 42 records (none collected yet)`, `collection_date` reads
+  `planned-not-yet-collected`, and the analysis text states what the planned images are to show.
+  Two tests check this record and that a dataset record carries a calendar collection date only if
+  content files are stored for it. Two tests were added for the conflict rule (three rights
+  files; an empty or missing scope list), 74 tests in all. The gate rules and the gate results of
+  the bundled datasets are unchanged. Of the 21 registered files, `data/dataset_manifest.json`
+  has a new hash and the other 20 are unchanged. Because a dataset record saved in the browser
+  takes precedence over the bundled one, the bundled-data revision changed
+  (`validated-20261206-release-v1.0.10`): when v1.0.10 first loads state that an earlier release
+  saved, the bundled manifests replace it once, and the audit log restarts with an entry that
+  records the head of the discarded log. Export the package from the earlier release first if the
+  saved state is needed.
 - **v1.0.9** (2026-12): rights files that disagree on a scope no longer add up. A scope is
   evidenced only if every authentic rights file of the dataset lists it; a conflict is reported
   with the files on each side, blocks the dataset (research) or holds it at conditional (any other
@@ -330,7 +363,8 @@ See [`ARCHIVING.md`](./ARCHIVING.md) for the release and Zenodo archiving checkl
 
 If you use this software, please cite it using [`CITATION.cff`](./CITATION.cff).
 Archived on Zenodo: concept DOI (all versions)
-[10.5281/zenodo.23121468](https://doi.org/10.5281/zenodo.23121468); v1.0.9
+[10.5281/zenodo.23121468](https://doi.org/10.5281/zenodo.23121468); v1.0.10
+(DOI to be added at release); v1.0.9
 [10.5281/zenodo.24880169](https://doi.org/10.5281/zenodo.24880169); v1.0.8
 [10.5281/zenodo.24034239](https://doi.org/10.5281/zenodo.24034239); v1.0.7
 [10.5281/zenodo.23135299](https://doi.org/10.5281/zenodo.23135299); v1.0.6

@@ -1,12 +1,12 @@
 {
   "manifest_version": "2026.10-v1.0",
-  "generated_at": "2026-10-04T10:19:20.796Z",
+  "generated_at": "2026-12-06T04:05:58.975Z",
   "generated_by": "scripts/hash_files.mjs (Node crypto, byte-level SHA-256 of files on disk)",
   "files": [
     {
       "path": "data/dataset_manifest.json",
-      "sha256": "sha256:703fdae4147bf2fc916120b26b1ecb7a5def43a3a722e8762ee6181110197123",
-      "bytes": 8553,
+      "sha256": "sha256:754bfdb3e419b0f5dc22f40c0a2310e16972eb4668055f3b4dd3b88013611455",
+      "bytes": 8770,
       "role": "core_manifest"
     },
     {

@@ -132,9 +132,14 @@ test("rightsGate blocks an expiry date it cannot read instead of treating it as 
 });
 
 test("consent is satisfied only by the authentic file named in consent_form_id, and a missing id blocks", () => {
-  const refused = { ...AUTHENTIC_PUB, evidence_file_id: "OTHER-1", evidence_type: "consent_refused", permission_scope: [] };
+  // A consent-role file under another id. (Up to v1.0.9 this fixture inherited the rights role with an empty scope, so
+  // that since the conflict rule the dataset was blocked as a research conflict before the consent step was reached.)
+  const refused = { ...AUTHENTIC_PUB, evidence_file_id: "OTHER-1", evidence_type: "consent_refused", evidence_role: "consent", permission_scope: [] };
   app.replaceState(baseState({ rights: [{ ...CLEAR, dataset_id: "DS-1", rights_gate: "conditional", consent_form_id: "CONSENT-1", permission_scope: FULL_SCOPE }], evidenceFiles: [AUTHENTIC_PUB, refused] }));
-  assert.equal(app.rightsGate(app.rightsFor("DS-1")).gate, "blocked");
+  const gate = app.rightsGate(app.rightsFor("DS-1"));
+  assert.equal(gate.gate, "blocked");
+  assert.match(gate.reason, /consent/i, "blocked at the consent step, not earlier");
+  assert.deepEqual(gate.conflicts, []);
   app.replaceState(baseState({ rights: [{ ...CLEAR, dataset_id: "DS-1", rights_gate: "conditional", consent_form_id: "", permission_scope: FULL_SCOPE }], evidenceFiles: [AUTHENTIC_PUB] }));
   assert.equal(app.rightsGate(app.rightsFor("DS-1")).gate, "blocked");
 });
@@ -343,6 +348,23 @@ test("an import cannot drop a bundled rights file to widen what the remaining ri
   assert.deepEqual(gate.conflicts, [{ scope: "publication", listed_in: ["DOC-1"], not_listed_in: ["DOC-2"] }]);
   const altered = app.reconcileImportedEvidence([wide, narrow], [{ ...wide }, { ...narrow, sha256: "sha256:other" }]);
   assert.deepEqual(altered.filter((file) => file.evidence_file_id === "DOC-2").map((file) => [file.sha256, file.evidence_role, file.source_file_present]), [["sha256:def", "rights", true]], "an altered copy is replaced by the bundled record, not kept beside it");
+});
+
+test("with three rights files, a use that only the third leaves out is in conflict", () => {
+  const third = { ...AUTHENTIC_PUB, evidence_file_id: "DOC-3", sha256: "sha256:ghi", permission_scope: ["research"] };
+  app.replaceState(baseState({ rights: CLEAR_FULL_RECORD, evidenceFiles: [AUTHENTIC_PUB, SECOND_RIGHTS_FILE, third] }));
+  const gate = app.rightsGate(app.rightsFor("DS-1"));
+  assert.equal(gate.gate, "conditional", "every file must list a use, not only the first two");
+  assert.deepEqual(gate.conflicts, [{ scope: "publication", listed_in: ["DOC-1", "DOC-2"], not_listed_in: ["DOC-3"] }]);
+});
+
+test("a rights file with an empty or missing scope list withholds every use: research is in conflict and the dataset is blocked", () => {
+  for (const scope of [[], undefined]) {
+    app.replaceState(baseState({ rights: CLEAR_FULL_RECORD, evidenceFiles: [AUTHENTIC_PUB, { ...SECOND_RIGHTS_FILE, permission_scope: scope }] }));
+    const gate = app.rightsGate(app.rightsFor("DS-1"));
+    assert.equal(gate.gate, "blocked", `scope list ${JSON.stringify(scope)}`);
+    assert.deepEqual(gate.conflicts.map((conflict) => [conflict.scope, conflict.not_listed_in]), [["publication", ["DOC-2"]], ["research", ["DOC-2"]]]);
+  }
 });
 
 test("validateSampleLeakage flags an object_id that appears in both train and eval", () => {

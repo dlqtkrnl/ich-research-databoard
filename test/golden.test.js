@@ -64,3 +64,27 @@ test("dataset checksums of the file-backed datasets follow the documented defini
     assert.equal(app.findDataset(id).checksum, expected, id);
   }
 });
+
+// A planned collection must not read as a finished one: a calendar date in collection_date says that material was
+// collected on that day, so only a dataset whose content files are stored with the release may carry one. The other
+// records name what they are instead ("external-public", "external-controlled", "planned-not-yet-collected").
+test("a bundled dataset record gives a calendar collection date only when content files are stored for it", () => {
+  const state = app.replaceState(app.createInitialState());
+  const dated = [];
+  for (const dataset of state.datasets) {
+    const stored = state.evidenceFiles.some((file) => file.dataset_id === dataset.id && file.evidence_role === "content" && file.source_file_present === true);
+    if (/^\d{4}-\d{2}-\d{2}/.test(dataset.collection_date)) dated.push(dataset.id);
+    if (!stored) assert.doesNotMatch(dataset.collection_date, /^\d{4}-\d{2}-\d{2}/, `${dataset.id} has no stored content file`);
+  }
+  assert.deepEqual(dated.sort(), ["JXICH-XBEMB-KG-P12", "PUB-CHNDM-HEMP-JP-009"]);
+});
+
+// Up to v1.0.9 the record read "320 images + 42 records" with the collection date 2026-07-01, although no image or
+// record of the pilot had been collected.
+test("the Jiangxi pilot record gives its size as a target of which nothing has been collected", () => {
+  app.replaceState(app.createInitialState());
+  const pilot = app.findDataset("JXICH-XB-001");
+  assert.equal(pilot.volume, "target: 320 images + 42 records (none collected yet)");
+  assert.equal(pilot.collection_date, "planned-not-yet-collected");
+  assert.match(pilot.analysis, /尚未采集/);
+});

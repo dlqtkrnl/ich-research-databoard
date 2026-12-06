@@ -1,7 +1,7 @@
 // AUTO-GENERATED FILE. DO NOT EDIT DIRECTLY.
 // Source of truth: data/*.json (see MANIFEST_KEYS in scripts/build_manifest_bundle.mjs)
 // Regenerate with: node scripts/hash_files.mjs && node scripts/build_manifest_bundle.mjs
-// Generated at: 2026-10-04T10:19:20.923Z
+// Generated at: 2026-12-06T04:05:59.009Z
 window.JXICH_MANIFESTS = {
   "dataset_manifest": {
     "manifest_version": "2026.10-v1.0",
@@ -14,8 +14,8 @@ window.JXICH_MANIFESTS = {
         "category": "非遗织物",
         "source_url": "local://jxich/xiabu/202607-pilot",
         "owner": "江西省非遗采集计划 / 机构授权待补全",
-        "volume": "320 images + 42 records",
-        "collection_date": "2026-07-01",
+        "volume": "target: 320 images + 42 records (none collected yet)",
+        "collection_date": "planned-not-yet-collected",
         "version": "v0.2-pilot",
         "checksum": "sha256:pilot-placeholder-jxich-xb-001",
         "annotation_schema": "image_id, object_id, event_id, capture_session_id, material, texture, motif, process, rights_id",
@@ -40,7 +40,7 @@ window.JXICH_MANIFESTS = {
           "appearance",
           "rights"
         ],
-        "analysis": "图像中纹理、纱线密度、绣线走向较清晰，适合作为江西非遗织物外观与工艺语义的核心pilot。需补齐传承人授权和公开展示边界。"
+        "analysis": "本数据集为计划采集的样本集，目前尚未采集任何图像或记录；320 张图像和 42 条记录为计划目标。拟采集的图像应清晰呈现纹理、纱线密度和绣线走向，用作江西非遗织物外观与工艺语义的核心pilot。采集前须取得机构授权和传承人同意，并明确公开展示边界。"
       },
       {
         "dataset_id": "PUB-DTD-001",
@@ -1349,13 +1349,13 @@ window.JXICH_MANIFESTS = {
   },
   "checksum_manifest": {
     "manifest_version": "2026.10-v1.0",
-    "generated_at": "2026-10-04T10:19:20.796Z",
+    "generated_at": "2026-12-06T04:05:58.975Z",
     "generated_by": "scripts/hash_files.mjs (Node crypto, byte-level SHA-256 of files on disk)",
     "files": [
       {
         "path": "data/dataset_manifest.json",
-        "sha256": "sha256:703fdae4147bf2fc916120b26b1ecb7a5def43a3a722e8762ee6181110197123",
-        "bytes": 8553,
+        "sha256": "sha256:754bfdb3e419b0f5dc22f40c0a2310e16972eb4668055f3b4dd3b88013611455",
+        "bytes": 8770,
         "role": "core_manifest"
       },
       {
