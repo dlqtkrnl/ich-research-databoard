@@ -29,6 +29,9 @@ identifiers:
     value: "10.5281/zenodo.23121468"
     description: "Concept DOI (all versions)"
   - type: doi
+    value: "10.5281/zenodo.24880169"
+    description: "Version DOI for v1.0.9"
+  - type: doi
     value: "10.5281/zenodo.24034239"
     description: "Version DOI for v1.0.8"
   - type: doi
