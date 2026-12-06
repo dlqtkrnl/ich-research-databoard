@@ -364,7 +364,7 @@ See [`ARCHIVING.md`](./ARCHIVING.md) for the release and Zenodo archiving checkl
 If you use this software, please cite it using [`CITATION.cff`](./CITATION.cff).
 Archived on Zenodo: concept DOI (all versions)
 [10.5281/zenodo.23121468](https://doi.org/10.5281/zenodo.23121468); v1.0.10
-(DOI to be added at release); v1.0.9
+[10.5281/zenodo.24885277](https://doi.org/10.5281/zenodo.24885277); v1.0.9
 [10.5281/zenodo.24880169](https://doi.org/10.5281/zenodo.24880169); v1.0.8
 [10.5281/zenodo.24034239](https://doi.org/10.5281/zenodo.24034239); v1.0.7
 [10.5281/zenodo.23135299](https://doi.org/10.5281/zenodo.23135299); v1.0.6
