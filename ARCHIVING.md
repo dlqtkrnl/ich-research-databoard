@@ -67,7 +67,9 @@ are much harder to walk back than a normal git push. Specifically confirm:
       2026-10-03 (`JXICH-XBEMB-KG-P12`, `data/kg_sources/` — see
       `data/kg_sources/LICENSE.md`), and most
       of the `JXICH-XB-001` pilot dataset is explicitly placeholder/pilot
-      data, not real records.
+      data, not real records. It is a planned collection: no image or record has been
+      collected, and release notes and the Zenodo description must not present it as a
+      dataset used for validation.
 - [ ] You have re-checked `data/rights_manifest.json` and
       `data/evidence_manifest.json` per-record before archiving — do not
       rely on memory of this checklist; rights status can change.

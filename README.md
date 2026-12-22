@@ -21,9 +21,11 @@ afterwards:
 4. **Client-side audit hash-chain**: every state change is appended to a SHA-256
    hash-chained log that detects later tampering with recorded entries.
 
-The case data comes from Jiangxi ramie-cloth (夏布, *xiabu*) textile heritage, with a
-CC0 museum image set and a CC BY 4.0 knowledge-graph triple set as the real,
-re-hashable evidence.
+**Planned and actual data.** The release holds stored files for two datasets only, and these are the data
+used for validation: eight CC0 photographs of three Japanese textiles from the Cooper Hewitt museum, and 32
+CC BY 4.0 knowledge-graph triples on Jiangxi ramie-cloth (夏布, *xiabu*) embroidery. The Jiangxi *xiabu* image
+collection (`JXICH-XB-001`) is planned: no image or record has been collected for it, and it is included
+only as a metadata structure that the Rights Gate blocks.
 
 No build step and no dependencies: open `src/index.html` in a browser.
 
@@ -96,7 +98,8 @@ widen it, and it keeps the bundled `consent_form_id`, `expiry_date` and cultural
 status; for other datasets the imported rights fields replace the current ones. A change of the
 bundled-data revision discards browser edits and restarts the audit log; the new genesis entry
 records the sequence number and hash of the discarded chain's last entry, so export the package
-before upgrading to keep the earlier log. A dataset
+before upgrading to keep the earlier log and any use you have withdrawn in that browser
+(see [`docs/curator-guide.md`](./docs/curator-guide.md)). A dataset
 registered in the interface starts with a pending expiry and consent and stays blocked until
 its rights record is completed in `rights_manifest.json`.
 The `rights_gate` field stored in `rights_manifest.json` is the curator's status, of
@@ -136,6 +139,11 @@ a lightweight vocabulary and constraint checker, not an OWL / SHACL reasoner.
 registry entries are well-formed `sha256:<64 hex>` values. Byte-level integrity is
 checked by `scripts/hash_files.mjs --verify`, which re-reads the 21 registered files and
 recomputes their digests.
+
+**Guidance for curators** ([`docs/curator-guide.md`](./docs/curator-guide.md)) covers what to do when rights files
+disagree or a rights file is still pending, how to keep a withdrawn use closed across a software update, how to
+read leakage warnings, and how to export and exchange packages securely. A worked example with two
+specimen letters is in [`examples/conflicting_rights/`](./examples/conflicting_rights/).
 
 ## Data model
 
@@ -289,9 +297,15 @@ GitHub Actions runs the suite on Ubuntu and Windows with Node 22 and 24
 (`.github/workflows/ci.yml`).
 
 Scalability and leakage-robustness benchmarks, added for v1.0.8, are described in
-[`benchmarks/README.md`](./benchmarks/README.md) (`npm run bench:scale`, `npm run bench:leakage`).
+[`benchmarks/README.md`](./benchmarks/README.md) (`npm run bench:scale`, `npm run bench:leakage`), with the
+results for v1.0.10.
 
 ## Changes
+
+- **Documentation after v1.0.10** (2026-12, no new release; `src/`, the tests and the bundled data are unchanged):
+  curator guide, worked example of conflicting rights files, benchmark results for v1.0.10, and one wording
+  for the planned Jiangxi collection and the datasets actually used for validation. These files are in the repository
+  and not in the archived snapshot of v1.0.10.
 
 - **v1.0.10** (2026-12): two defects in the handling of saved browser state are corrected, and
   the record of the Jiangxi pilot no longer reads as a finished collection.
@@ -338,7 +352,9 @@ src/
   data/                          manifests, ontology, evidence source files
 scripts/                         hashing, bundle generation, ontology validation
 test/                            Node test suites
-docs/                            design notes
+docs/                            curator guide, design notes
+examples/                        worked example of conflicting rights files
+benchmarks/                      benchmark scripts and results
 ```
 
 Data paths elsewhere in this README (`data/...`) are relative to `src/`, which is also

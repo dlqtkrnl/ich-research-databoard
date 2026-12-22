@@ -1,0 +1,75 @@
+{
+  "description": "Rights-gate time for 1,000 synthetic datasets (median and minimum of 60 repeats per run), measured with benchmarks/gate_compare.bench.js against a checkout of v1.0.8, v1.0.9 and v1.0.10 in twelve alternating runs on one machine.",
+  "date": "2026-12-22",
+  "machine": "Intel Xeon 2.1 GHz, 4 cores, linux-x64",
+  "node": "v22.24.0",
+  "datasets": 1000,
+  "repeats_per_run": 60,
+  "gate_results": {
+    "conditional": 534,
+    "pass": 266,
+    "blocked": 200
+  },
+  "runs": [
+    {
+      "version": "1.0.8",
+      "median_ms": 16.38,
+      "min_ms": 15.53
+    },
+    {
+      "version": "1.0.9",
+      "median_ms": 15.79,
+      "min_ms": 15.19
+    },
+    {
+      "version": "1.0.10",
+      "median_ms": 16.83,
+      "min_ms": 15.18
+    },
+    {
+      "version": "1.0.8",
+      "median_ms": 16.45,
+      "min_ms": 15.7
+    },
+    {
+      "version": "1.0.9",
+      "median_ms": 16.24,
+      "min_ms": 15.11
+    },
+    {
+      "version": "1.0.10",
+      "median_ms": 16.8,
+      "min_ms": 15.68
+    },
+    {
+      "version": "1.0.8",
+      "median_ms": 16.48,
+      "min_ms": 15.79
+    },
+    {
+      "version": "1.0.9",
+      "median_ms": 17.76,
+      "min_ms": 17.16
+    },
+    {
+      "version": "1.0.10",
+      "median_ms": 15.94,
+      "min_ms": 15.21
+    },
+    {
+      "version": "1.0.8",
+      "median_ms": 16.31,
+      "min_ms": 15.49
+    },
+    {
+      "version": "1.0.9",
+      "median_ms": 15.99,
+      "min_ms": 15.16
+    },
+    {
+      "version": "1.0.10",
+      "median_ms": 18.67,
+      "min_ms": 15.33
+    }
+  ]
+}

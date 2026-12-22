@@ -1,0 +1,68 @@
+{
+  "version": "1.0.10",
+  "description": "benchmarks/chrome_crosscheck.py on a checkout of tag v1.0.10, three runs; the first run is the one reported in the paper.",
+  "date": "2026-12-22",
+  "machine": "Intel Xeon 2.1 GHz, 4 cores, linux-x64",
+  "runs": [
+    {
+      "browser": "159.0.8154.112",
+      "rows": [
+        {
+          "n": 1000,
+          "leakage_ms": 0.4,
+          "chain_ms": 11.7
+        },
+        {
+          "n": 10000,
+          "leakage_ms": 4,
+          "chain_ms": 117.4
+        },
+        {
+          "n": 100000,
+          "leakage_ms": 23.1,
+          "chain_ms": 1200.7
+        }
+      ]
+    },
+    {
+      "browser": "159.0.8154.112",
+      "rows": [
+        {
+          "n": 1000,
+          "leakage_ms": 0.2,
+          "chain_ms": 11.4
+        },
+        {
+          "n": 10000,
+          "leakage_ms": 3.9,
+          "chain_ms": 118.4
+        },
+        {
+          "n": 100000,
+          "leakage_ms": 21.6,
+          "chain_ms": 1251.4
+        }
+      ]
+    },
+    {
+      "browser": "159.0.8154.112",
+      "rows": [
+        {
+          "n": 1000,
+          "leakage_ms": 0.3,
+          "chain_ms": 12.1
+        },
+        {
+          "n": 10000,
+          "leakage_ms": 3.3,
+          "chain_ms": 119.9
+        },
+        {
+          "n": 100000,
+          "leakage_ms": 27.3,
+          "chain_ms": 1242.3
+        }
+      ]
+    }
+  ]
+}

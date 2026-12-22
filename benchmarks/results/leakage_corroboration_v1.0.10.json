@@ -1,0 +1,208 @@
+{
+  "version": "1.0.10",
+  "node": "v22.24.0",
+  "objects": 2000,
+  "sample_rows": 20000,
+  "leak_fraction": 0.1,
+  "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "results": [
+    {
+      "mode": "wrong, field by field",
+      "rate": 0.1,
+      "keys": "object + event + session",
+      "shared_keys_required": 1,
+      "leaking_objects_found": 1,
+      "clean_objects_reached_wrongly": 0.981
+    },
+    {
+      "mode": "wrong, field by field",
+      "rate": 0.1,
+      "keys": "object + event + session",
+      "shared_keys_required": 2,
+      "leaking_objects_found": 0.967,
+      "clean_objects_reached_wrongly": 0.004
+    },
+    {
+      "mode": "wrong, field by field",
+      "rate": 0.1,
+      "keys": "all five keys",
+      "shared_keys_required": 1,
+      "leaking_objects_found": 1,
+      "clean_objects_reached_wrongly": 0.996
+    },
+    {
+      "mode": "wrong, field by field",
+      "rate": 0.1,
+      "keys": "all five keys",
+      "shared_keys_required": 2,
+      "leaking_objects_found": 0.993,
+      "clean_objects_reached_wrongly": 0.006
+    },
+    {
+      "mode": "wrong, field by field",
+      "rate": 0.3,
+      "keys": "object + event + session",
+      "shared_keys_required": 1,
+      "leaking_objects_found": 0.976,
+      "clean_objects_reached_wrongly": 1
+    },
+    {
+      "mode": "wrong, field by field",
+      "rate": 0.3,
+      "keys": "object + event + session",
+      "shared_keys_required": 2,
+      "leaking_objects_found": 0.77,
+      "clean_objects_reached_wrongly": 0.038
+    },
+    {
+      "mode": "wrong, field by field",
+      "rate": 0.3,
+      "keys": "all five keys",
+      "shared_keys_required": 1,
+      "leaking_objects_found": 1,
+      "clean_objects_reached_wrongly": 1
+    },
+    {
+      "mode": "wrong, field by field",
+      "rate": 0.3,
+      "keys": "all five keys",
+      "shared_keys_required": 2,
+      "leaking_objects_found": 0.911,
+      "clean_objects_reached_wrongly": 0.059
+    },
+    {
+      "mode": "wrong, field by field",
+      "rate": 0.5,
+      "keys": "object + event + session",
+      "shared_keys_required": 1,
+      "leaking_objects_found": 0.889,
+      "clean_objects_reached_wrongly": 1
+    },
+    {
+      "mode": "wrong, field by field",
+      "rate": 0.5,
+      "keys": "object + event + session",
+      "shared_keys_required": 2,
+      "leaking_objects_found": 0.452,
+      "clean_objects_reached_wrongly": 0.093
+    },
+    {
+      "mode": "wrong, field by field",
+      "rate": 0.5,
+      "keys": "all five keys",
+      "shared_keys_required": 1,
+      "leaking_objects_found": 0.941,
+      "clean_objects_reached_wrongly": 1
+    },
+    {
+      "mode": "wrong, field by field",
+      "rate": 0.5,
+      "keys": "all five keys",
+      "shared_keys_required": 2,
+      "leaking_objects_found": 0.563,
+      "clean_objects_reached_wrongly": 0.155
+    },
+    {
+      "mode": "wrong, whole row",
+      "rate": 0.1,
+      "keys": "object + event + session",
+      "shared_keys_required": 1,
+      "leaking_objects_found": 0.928,
+      "clean_objects_reached_wrongly": 0.915
+    },
+    {
+      "mode": "wrong, whole row",
+      "rate": 0.1,
+      "keys": "object + event + session",
+      "shared_keys_required": 2,
+      "leaking_objects_found": 0.89,
+      "clean_objects_reached_wrongly": 0.592
+    },
+    {
+      "mode": "wrong, whole row",
+      "rate": 0.1,
+      "keys": "all five keys",
+      "shared_keys_required": 1,
+      "leaking_objects_found": 0.928,
+      "clean_objects_reached_wrongly": 0.915
+    },
+    {
+      "mode": "wrong, whole row",
+      "rate": 0.1,
+      "keys": "all five keys",
+      "shared_keys_required": 2,
+      "leaking_objects_found": 0.89,
+      "clean_objects_reached_wrongly": 0.592
+    },
+    {
+      "mode": "wrong, whole row",
+      "rate": 0.3,
+      "keys": "object + event + session",
+      "shared_keys_required": 1,
+      "leaking_objects_found": 0.8,
+      "clean_objects_reached_wrongly": 1
+    },
+    {
+      "mode": "wrong, whole row",
+      "rate": 0.3,
+      "keys": "object + event + session",
+      "shared_keys_required": 2,
+      "leaking_objects_found": 0.695,
+      "clean_objects_reached_wrongly": 0.969
+    },
+    {
+      "mode": "wrong, whole row",
+      "rate": 0.3,
+      "keys": "all five keys",
+      "shared_keys_required": 1,
+      "leaking_objects_found": 0.8,
+      "clean_objects_reached_wrongly": 1
+    },
+    {
+      "mode": "wrong, whole row",
+      "rate": 0.3,
+      "keys": "all five keys",
+      "shared_keys_required": 2,
+      "leaking_objects_found": 0.695,
+      "clean_objects_reached_wrongly": 0.969
+    },
+    {
+      "mode": "wrong, whole row",
+      "rate": 0.5,
+      "keys": "object + event + session",
+      "shared_keys_required": 1,
+      "leaking_objects_found": 0.603,
+      "clean_objects_reached_wrongly": 1
+    },
+    {
+      "mode": "wrong, whole row",
+      "rate": 0.5,
+      "keys": "object + event + session",
+      "shared_keys_required": 2,
+      "leaking_objects_found": 0.474,
+      "clean_objects_reached_wrongly": 0.999
+    },
+    {
+      "mode": "wrong, whole row",
+      "rate": 0.5,
+      "keys": "all five keys",
+      "shared_keys_required": 1,
+      "leaking_objects_found": 0.603,
+      "clean_objects_reached_wrongly": 1
+    },
+    {
+      "mode": "wrong, whole row",
+      "rate": 0.5,
+      "keys": "all five keys",
+      "shared_keys_required": 2,
+      "leaking_objects_found": 0.474,
+      "clean_objects_reached_wrongly": 0.999
+    }
+  ]
+}

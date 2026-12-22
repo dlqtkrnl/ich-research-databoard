@@ -6,6 +6,8 @@
 
 브라우저 단독 실행(MVP) 연구 데이터 거버넌스 인터랙티브 프로토타입입니다. 빌드 도구나 서버 없이 `src/index.html`을 열면 바로 동작합니다. 江西省 非遗(무형문화유산) 시각 데이터의 수집·권리·훈련/평가 분할·지식그래프(KG)·AI 생성 실험을 하나의 워크플로로 연결하는 것이 목표입니다.
 
+**계획된 데이터와 실제 데이터의 구분:** 실제 파일이 저장되어 검증에 쓰인 데이터셋은 두 개뿐입니다. Cooper Hewitt 박물관의 일본 직물 3점을 찍은 CC0 사진 8장(`PUB-CHNDM-HEMP-JP-009`)과 江西 夏布绣 지식그래프 트리플 32건(`JXICH-XBEMB-KG-P12`, CC BY 4.0)입니다. 江西 夏布 이미지 컬렉션(`JXICH-XB-001`)은 계획 단계이며 이미지도 기록도 아직 수집되지 않았고, Rights Gate가 차단하는 메타데이터 구조로만 들어 있습니다.
+
 ## 실행 방법
 
 ```text
@@ -59,6 +61,8 @@ npm test              # 단위 테스트 + 위 무결성 검사 전체 실행
 - **자동화 테스트**: `test/validation.test.js` — `rightsGate`, `verifyAuditChain`(변조 탐지 포함), `validateSampleLeakage`, `validateSchema`, `validateChecksumRegistry`, `authenticEvidenceFor` 등 핵심 검증 로직을 실제 `app.js` 코드에 대해 실행합니다. `test/integrity.test.js`는 해시 레지스트리·번들 동기화·온톨로지 어휘 검사 스크립트를 실행해 실패 시 테스트를 실패시킵니다. 실행: `npm test` (Node 22 이상). GitHub Actions(`.github/workflows/ci.yml`)가 Ubuntu·Windows × Node 22·24에서 같은 테스트를 실행합니다.
 - **온톨로지 레이어 (`data/ontology/`)**: `predicate_vocabulary.json`(30개 predicate의 class/domain/range 통제 어휘)와 `competency_questions.json`(8개 competency question)로 `kg_claims.json`을 검증합니다. `node scripts/validate_ontology.mjs`로 실행하며, predicate/역할/신뢰도 범위 위반을 탐지하고 각 claim의 `evidence_id`가 실제 `evidence_manifest.json` 항목으로 연결되는지(현재 40건 중 35건 연결, 5건은 비공식 label) 정직하게 보고합니다. **이것은 OWL/SHACL 추론기가 아니라 경량 어휘·제약 검사기입니다** — 파일 자체의 `note` 필드에도 이 범위 제한이 명시되어 있습니다.
 - **Checksum 검증은 두 층으로 분리되어 있습니다.** `app.js`의 `validateChecksumRegistry()`는 UI에서 즉시 도는 **레지스트리 형식 검사**일 뿐입니다(모든 항목이 `sha256:<64 hex>` 형태이고 `pending`이 아닌지만 확인 — 파일 바이트를 다시 읽지 않습니다). 실제 바이트 무결성 검증은 `scripts/hash_files.mjs --verify`(Node `crypto`로 파일을 다시 읽어 재계산)가 담당하는 **감사 레이어**입니다. 두 층을 같은 것으로 서술하지 마세요.
+
+- **큐레이터 안내** ([`docs/curator-guide.md`](./docs/curator-guide.md), 영문): 권리 파일이 충돌하거나 아직 pending일 때, 업데이트 뒤에도 철회한 권한을 닫아 두는 방법, 누출 경고를 읽는 방법, 패키지를 안전하게 내보내고 주고받는 방법. 견본 문서 두 건을 쓴 충돌 예시는 [`examples/conflicting_rights/`](./examples/conflicting_rights/)에 있습니다. 주의: 번들 데이터 리비전이 바뀌는 업데이트에서는 브라우저에서만 끈 권한이 이어지지 않으므로, manifest에 기록하거나 업데이트 전에 내보낸 패키지를 새 버전에서 가져와야 합니다.
 
 ## ✅ 새로 추가된 실데이터: JXICH-XBEMB-KG-P12 (夏布绣 지식그래프)
 

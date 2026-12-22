@@ -13,8 +13,11 @@ abstract: >-
   or generation only when authentic rights files and the recorded
   permissions allow it, an evidence registry that separates reviewed
   records from re-hashable files, a split-leakage validator, and a
-  client-side SHA-256 audit hash-chain. The case data comes from Jiangxi
-  ramie-cloth (xiabu) heritage. No build tools or server required — open
+  client-side SHA-256 audit hash-chain. The bundled data used
+  for validation are a CC0 set of museum photographs of Japanese textiles and
+  CC BY 4.0 knowledge-graph triples on Jiangxi ramie-cloth (xiabu)
+  embroidery; the Jiangxi xiabu image collection is planned and nothing has
+  been collected for it yet. No build tools or server required — open
   src/index.html directly.
 authors:
   - family-names: "Lee"
